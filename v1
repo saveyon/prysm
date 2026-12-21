@@ -1,1 +1,418 @@
+if getgenv().PrysmLoaded then return end
+getgenv().PrysmLoading = true
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Http = game:GetService("HttpService")
+local LP = Players.LocalPlayer
+
+local function N(c, p)
+	local i = Instance.new(c)
+	for k, v in pairs(p) do if k ~= "Parent" then i[k] = v end end
+	if p.Parent then i.Parent = p.Parent end
+	return i
+end
+local function Tw(o, t, p) TS:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), p):Play() end
+
+local drag = nil
+UIS.InputChanged:Connect(function(i) if drag and i.UserInputType == Enum.UserInputType.MouseMovement then drag(i) end end)
+UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then drag = nil end end)
+
+local Themes = {
+	Midnight = {Bg=Color3.fromRGB(13,13,20), Bg2=Color3.fromRGB(19,19,30), Bg3=Color3.fromRGB(30,30,45), Accent=Color3.fromRGB(108,92,231), AccentDark=Color3.fromRGB(72,52,212), AccentHover=Color3.fromRGB(130,115,255), Text=Color3.fromRGB(225,225,240), TextDim=Color3.fromRGB(100,100,130), Border=Color3.fromRGB(38,38,56), Hover=Color3.fromRGB(38,38,55), Glow=Color3.fromRGB(108,92,231), Sidebar=Color3.fromRGB(10,10,16)},
+	Crimson = {Bg=Color3.fromRGB(15,11,11), Bg2=Color3.fromRGB(24,16,16), Bg3=Color3.fromRGB(40,25,25), Accent=Color3.fromRGB(200,40,50), AccentDark=Color3.fromRGB(150,25,35), AccentHover=Color3.fromRGB(230,65,75), Text=Color3.fromRGB(230,220,220), TextDim=Color3.fromRGB(140,110,110), Border=Color3.fromRGB(50,32,32), Hover=Color3.fromRGB(48,30,30), Glow=Color3.fromRGB(200,40,50), Sidebar=Color3.fromRGB(11,8,8)},
+	Neon = {Bg=Color3.fromRGB(10,15,13), Bg2=Color3.fromRGB(15,22,20), Bg3=Color3.fromRGB(24,38,33), Accent=Color3.fromRGB(0,210,160), AccentDark=Color3.fromRGB(0,150,110), AccentHover=Color3.fromRGB(30,235,190), Text=Color3.fromRGB(215,235,230), TextDim=Color3.fromRGB(100,140,130), Border=Color3.fromRGB(28,48,42), Hover=Color3.fromRGB(26,44,38), Glow=Color3.fromRGB(0,210,160), Sidebar=Color3.fromRGB(7,12,10)},
+	Frost = {Bg=Color3.fromRGB(13,17,24), Bg2=Color3.fromRGB(19,24,34), Bg3=Color3.fromRGB(28,38,52), Accent=Color3.fromRGB(65,165,245), AccentDark=Color3.fromRGB(35,120,210), AccentHover=Color3.fromRGB(100,190,255), Text=Color3.fromRGB(220,230,242), TextDim=Color3.fromRGB(105,125,155), Border=Color3.fromRGB(34,48,66), Hover=Color3.fromRGB(32,45,62), Glow=Color3.fromRGB(65,165,245), Sidebar=Color3.fromRGB(9,13,19)},
+	Rose = {Bg=Color3.fromRGB(17,11,15), Bg2=Color3.fromRGB(26,17,23), Bg3=Color3.fromRGB(42,27,36), Accent=Color3.fromRGB(230,70,140), AccentDark=Color3.fromRGB(185,40,105), AccentHover=Color3.fromRGB(245,100,165), Text=Color3.fromRGB(235,220,230), TextDim=Color3.fromRGB(148,118,135), Border=Color3.fromRGB(55,36,48), Hover=Color3.fromRGB(50,34,44), Glow=Color3.fromRGB(230,70,140), Sidebar=Color3.fromRGB(13,8,12)},
+}
+local cur = "Midnight"
+local reg = {}
+local function T(k) return Themes[cur][k] end
+local function TH(o,p,k) o[p]=T(k); reg[#reg+1]={o,p,k} end
+local function SetTheme(n) cur=n; local t=Themes[n]; for _,e in ipairs(reg) do pcall(function() Tw(e[1],0.4,{[e[2]]=t[e[3]]}) end) end end
+
+local gui = N("ScreenGui",{Name="Prysm", ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ResetOnSpawn=false, AutoLocalize=false})
+do
+	local ex
+	if gethui then ex=gethui():FindFirstChild("Prysm"); gui.Parent=gethui()
+	elseif syn and syn.protect_gui then ex=game:GetService("CoreGui"):FindFirstChild("Prysm"); syn.protect_gui(gui); gui.Parent=game:GetService("CoreGui")
+	else ex=game:GetService("CoreGui"):FindFirstChild("Prysm"); gui.Parent=game:GetService("CoreGui") end
+	if ex then ex:Destroy() end
+end
+
+local W,H = 620,410
+local main = N("Frame",{Size=UDim2.new(0,W,0,H), Position=UDim2.new(0.5,-W/2,0.5,-H/2), BackgroundColor3=T("Bg"), BorderSizePixel=0, ClipsDescendants=true, Parent=gui})
+N("UICorner",{CornerRadius=UDim.new(0,10), Parent=main})
+TH(main,"BackgroundColor3","Bg")
+
+local glow = N("UIStroke",{Color=T("Glow"), Thickness=1.5, Transparency=0.5, Parent=main})
+TH(glow,"Color","Glow")
+
+local sidebar = N("Frame",{Size=UDim2.new(0,120,1,0), BackgroundColor3=T("Sidebar"), BorderSizePixel=0, Parent=main})
+N("UICorner",{CornerRadius=UDim.new(0,10), Parent=sidebar})
+TH(sidebar,"BackgroundColor3","Sidebar")
+local sidebarCover = N("Frame",{Size=UDim2.new(0,12,1,0), Position=UDim2.new(1,-12,0,0), BackgroundColor3=T("Sidebar"), BorderSizePixel=0, Parent=sidebar})
+TH(sidebarCover,"BackgroundColor3","Sidebar")
+
+local divider = N("Frame",{Size=UDim2.new(0,1,1,-16), Position=UDim2.new(0,120,0,8), BackgroundColor3=T("Border"), BorderSizePixel=0, Parent=main})
+TH(divider,"BackgroundColor3","Border")
+
+local logo = N("TextLabel",{Size=UDim2.new(1,0,0,44), BackgroundTransparency=1, Text="PRYSM", TextColor3=T("Accent"), TextSize=18, Font=Enum.Font.GothamBlack, Parent=sidebar})
+TH(logo,"TextColor3","Accent")
+
+local verLabel = N("TextLabel",{Size=UDim2.new(1,0,0,14), Position=UDim2.new(0,0,0,36), BackgroundTransparency=1, Text="v1.0", TextColor3=T("TextDim"), TextSize=9, Font=Enum.Font.Gotham, Parent=sidebar})
+TH(verLabel,"TextColor3","TextDim")
+
+local tabList = N("Frame",{Size=UDim2.new(1,-12,1,-58), Position=UDim2.new(0,6,0,54), BackgroundTransparency=1, Parent=sidebar})
+N("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder, Padding=UDim.new(0,2), Parent=tabList})
+
+local indicator = N("Frame",{Size=UDim2.new(0,3,0,24), Position=UDim2.new(0,0,0,0), BackgroundColor3=T("Accent"), BorderSizePixel=0, Parent=sidebar})
+N("UICorner",{CornerRadius=UDim.new(1,0), Parent=indicator})
+TH(indicator,"BackgroundColor3","Accent")
+
+local contentArea = N("Frame",{Size=UDim2.new(1,-128,1,-8), Position=UDim2.new(0,124,0,4), BackgroundTransparency=1, Parent=main})
+
+local titleBar = N("Frame",{Size=UDim2.new(1,0,0,36), BackgroundTransparency=1, Parent=main})
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local ds = input.Position; local sp = main.Position
+		drag = function(inp)
+			local d = inp.Position - ds
+			main.Position = UDim2.new(sp.X.Scale, sp.X.Offset+d.X, sp.Y.Scale, sp.Y.Offset+d.Y)
+		end
+	end
+end)
+
+local minBtn = N("TextButton",{Size=UDim2.new(0,20,0,20), Position=UDim2.new(1,-28,0,8), BackgroundColor3=T("Bg3"), AutoButtonColor=false, Text="-", TextColor3=T("TextDim"), TextSize=14, Font=Enum.Font.GothamBold, BorderSizePixel=0, ZIndex=5, Parent=main})
+N("UICorner",{CornerRadius=UDim.new(1,0), Parent=minBtn})
+TH(minBtn,"BackgroundColor3","Bg3"); TH(minBtn,"TextColor3","TextDim")
+minBtn.MouseEnter:Connect(function() Tw(minBtn,0.15,{BackgroundColor3=T("Hover")}) end)
+minBtn.MouseLeave:Connect(function() Tw(minBtn,0.15,{BackgroundColor3=T("Bg3")}) end)
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	Tw(main,0.35,{Size = minimized and UDim2.new(0,W,0,44) or UDim2.new(0,W,0,H)})
+end)
+
+local Lib = {Flags={}}
+local activeIdx, tabBtns, tabFrames = nil, {}, {}
+
+local SMT = {}; SMT.__index = SMT
+
+function SMT:Toggle(cfg)
+	self._o = self._o + 1
+	local v = cfg.Default or false
+	local c = N("Frame",{Size=UDim2.new(1,0,0,24), BackgroundTransparency=1, LayoutOrder=self._o, Parent=self._c})
+	local l = N("TextLabel",{Size=UDim2.new(1,-42,1,0), BackgroundTransparency=1, Text=cfg.Text or "", TextColor3=T("Text"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=12, Font=Enum.Font.Gotham, Parent=c})
+	TH(l,"TextColor3","Text")
+	local tr = N("TextButton",{Size=UDim2.new(0,32,0,16), Position=UDim2.new(1,-34,0.5,-8), BackgroundColor3=v and T("Accent") or T("Bg3"), AutoButtonColor=false, Text="", BorderSizePixel=0, Parent=c})
+	N("UICorner",{CornerRadius=UDim.new(1,0), Parent=tr})
+	local th = N("Frame",{Size=UDim2.new(0,12,0,12), Position=v and UDim2.new(1,-14,0.5,-6) or UDim2.new(0,2,0.5,-6), BackgroundColor3=Color3.new(1,1,1), BorderSizePixel=0, Parent=tr})
+	N("UICorner",{CornerRadius=UDim.new(1,0), Parent=th})
+	local function set(nv, nc) v=nv; Tw(th,0.18,{Position=nv and UDim2.new(1,-14,0.5,-6) or UDim2.new(0,2,0.5,-6)}); Tw(tr,0.18,{BackgroundColor3=nv and T("Accent") or T("Bg3")}); if not nc and cfg.Callback then cfg.Callback(nv) end end
+	tr.MouseButton1Click:Connect(function() set(not v) end)
+	if cfg.Flag then Lib.Flags[cfg.Flag]={Value=v,Type="Toggle",Set=set} end
+	return {SetValue=set, GetValue=function() return v end}
+end
+
+function SMT:Slider(cfg)
+	self._o = self._o + 1
+	local mn,mx = cfg.Min or 0, cfg.Max or 100
+	local v = math.clamp(cfg.Default or mn, mn, mx)
+	local c = N("Frame",{Size=UDim2.new(1,0,0,32), BackgroundTransparency=1, LayoutOrder=self._o, Parent=self._c})
+	local l = N("TextLabel",{Size=UDim2.new(1,-36,0,14), BackgroundTransparency=1, Text=cfg.Text or "", TextColor3=T("Text"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=11, Font=Enum.Font.Gotham, Parent=c})
+	TH(l,"TextColor3","Text")
+	local vl = N("TextLabel",{Size=UDim2.new(0,34,0,14), Position=UDim2.new(1,-34,0,0), BackgroundTransparency=1, Text=tostring(v), TextColor3=T("TextDim"), TextXAlignment=Enum.TextXAlignment.Right, TextSize=10, Font=Enum.Font.Gotham, Parent=c})
+	TH(vl,"TextColor3","TextDim")
+	local tb = N("TextButton",{Size=UDim2.new(1,0,0,8), Position=UDim2.new(0,0,0,20), BackgroundColor3=T("Bg3"), AutoButtonColor=false, Text="", BorderSizePixel=0, Parent=c})
+	N("UICorner",{CornerRadius=UDim.new(1,0), Parent=tb}); TH(tb,"BackgroundColor3","Bg3")
+	local r = (v-mn)/math.max(mx-mn,1)
+	local fl = N("Frame",{Size=UDim2.new(r,0,1,0), BackgroundColor3=T("Accent"), BorderSizePixel=0, Parent=tb})
+	N("UICorner",{CornerRadius=UDim.new(1,0), Parent=fl}); TH(fl,"BackgroundColor3","Accent")
+	local knob = N("Frame",{Size=UDim2.new(0,10,0,10), Position=UDim2.new(r,-5,0.5,-5), BackgroundColor3=Color3.new(1,1,1), BorderSizePixel=0, Parent=tb})
+	N("UICorner",{CornerRadius=UDim.new(1,0), Parent=knob})
+	local function sv(nv, nc)
+		v = math.clamp(nv,mn,mx); local r2=(v-mn)/math.max(mx-mn,1)
+		fl.Size=UDim2.new(r2,0,1,0); knob.Position=UDim2.new(r2,-5,0.5,-5); vl.Text=tostring(v)
+		if not nc and cfg.Callback then cfg.Callback(v) end
+	end
+	tb.InputBegan:Connect(function(inp) if inp.UserInputType==Enum.UserInputType.MouseButton1 then drag=function(i) local r2=math.clamp((i.Position.X-tb.AbsolutePosition.X)/tb.AbsoluteSize.X,0,1); sv(math.floor(mn+r2*(mx-mn)+0.5)) end; drag(inp) end end)
+	if cfg.Flag then Lib.Flags[cfg.Flag]={Value=v,Type="Slider",Set=sv} end
+	return {SetValue=sv, GetValue=function() return v end}
+end
+
+function SMT:Dropdown(cfg)
+	self._o = self._o + 1
+	local vals = cfg.Values or {}; local v = cfg.Default or vals[1]; local open = false
+	local c = N("Frame",{Size=UDim2.new(1,0,0,0), AutomaticSize=Enum.AutomaticSize.Y, BackgroundTransparency=1, LayoutOrder=self._o, Parent=self._c})
+	local hd = N("TextButton",{Size=UDim2.new(1,0,0,24), BackgroundColor3=T("Bg3"), AutoButtonColor=false, Text="", BorderSizePixel=0, Parent=c})
+	N("UICorner",{CornerRadius=UDim.new(0,5), Parent=hd}); TH(hd,"BackgroundColor3","Bg3")
+	local dl = N("TextLabel",{Size=UDim2.new(1,-20,1,0), Position=UDim2.new(0,6,0,0), BackgroundTransparency=1, Text=(cfg.Text or "")..": "..tostring(v or ""), TextColor3=T("Text"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=11, Font=Enum.Font.Gotham, Parent=hd})
+	TH(dl,"TextColor3","Text")
+	local ar = N("TextLabel",{Size=UDim2.new(0,16,1,0), Position=UDim2.new(1,-18,0,0), BackgroundTransparency=1, Text=">", TextColor3=T("TextDim"), TextSize=10, Font=Enum.Font.GothamBold, Rotation=90, Parent=hd})
+	TH(ar,"TextColor3","TextDim")
+	local of = N("Frame",{Size=UDim2.new(1,0,0,0), Position=UDim2.new(0,0,0,26), BackgroundColor3=T("Bg3"), BorderSizePixel=0, ClipsDescendants=true, Parent=c})
+	N("UICorner",{CornerRadius=UDim.new(0,5), Parent=of}); TH(of,"BackgroundColor3","Bg3")
+	N("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder, Padding=UDim.new(0,1), Parent=of})
+	N("UIPadding",{PaddingTop=UDim.new(0,2), PaddingBottom=UDim.new(0,2), PaddingLeft=UDim.new(0,2), PaddingRight=UDim.new(0,2), Parent=of})
+	local obs = {}
+	for i,opt in ipairs(vals) do
+		local ob = N("TextButton",{Size=UDim2.new(1,0,0,20), BackgroundColor3=T("Bg2"), AutoButtonColor=false, Text=tostring(opt), TextColor3=opt==v and T("Accent") or T("Text"), TextSize=11, Font=Enum.Font.Gotham, BorderSizePixel=0, LayoutOrder=i, Parent=of})
+		N("UICorner",{CornerRadius=UDim.new(0,4), Parent=ob}); TH(ob,"BackgroundColor3","Bg2")
+		ob.MouseEnter:Connect(function() Tw(ob,0.1,{BackgroundColor3=T("Hover")}) end)
+		ob.MouseLeave:Connect(function() Tw(ob,0.1,{BackgroundColor3=T("Bg2")}) end)
+		ob.MouseButton1Click:Connect(function()
+			v=opt; dl.Text=(cfg.Text or "")..": "..tostring(opt)
+			for _,b in ipairs(obs) do b.TextColor3=b.Text==tostring(opt) and T("Accent") or T("Text") end
+			open=false; Tw(of,0.18,{Size=UDim2.new(1,0,0,0)}); Tw(ar,0.18,{Rotation=90})
+			if cfg.Callback then cfg.Callback(opt) end
+			if cfg.Flag then Lib.Flags[cfg.Flag].Value=opt end
+		end)
+		obs[#obs+1]=ob
+	end
+	local tH = #vals*21+6
+	hd.MouseButton1Click:Connect(function() open=not open; Tw(of,0.2,{Size=open and UDim2.new(1,0,0,tH) or UDim2.new(1,0,0,0)}); Tw(ar,0.2,{Rotation=open and 270 or 90}) end)
+	hd.MouseEnter:Connect(function() Tw(hd,0.12,{BackgroundColor3=T("Hover")}) end)
+	hd.MouseLeave:Connect(function() Tw(hd,0.12,{BackgroundColor3=T("Bg3")}) end)
+	local function sv(nv,nc) v=nv; dl.Text=(cfg.Text or "")..": "..tostring(nv); for _,b in ipairs(obs) do b.TextColor3=b.Text==tostring(nv) and T("Accent") or T("Text") end; if not nc and cfg.Callback then cfg.Callback(nv) end end
+	if cfg.Flag then Lib.Flags[cfg.Flag]={Value=v,Type="Dropdown",Set=sv} end
+	return {SetValue=sv, GetValue=function() return v end}
+end
+
+function SMT:Button(cfg)
+	self._o = self._o + 1
+	local b = N("TextButton",{Size=UDim2.new(1,0,0,24), BackgroundColor3=T("Bg3"), AutoButtonColor=false, Text=cfg.Text or "", TextColor3=T("Text"), TextSize=11, Font=Enum.Font.GothamMedium, BorderSizePixel=0, LayoutOrder=self._o, Parent=self._c})
+	N("UICorner",{CornerRadius=UDim.new(0,5), Parent=b}); TH(b,"BackgroundColor3","Bg3"); TH(b,"TextColor3","Text")
+	b.MouseEnter:Connect(function() Tw(b,0.12,{BackgroundColor3=T("Accent")}) end)
+	b.MouseLeave:Connect(function() Tw(b,0.12,{BackgroundColor3=T("Bg3")}) end)
+	b.MouseButton1Click:Connect(function() Tw(b,0.06,{BackgroundColor3=T("AccentDark")}); task.delay(0.1,function() Tw(b,0.12,{BackgroundColor3=T("Bg3")}) end); if cfg.Callback then cfg.Callback() end end)
+	return b
+end
+
+function SMT:Label(text)
+	self._o = self._o + 1
+	local l = N("TextLabel",{Size=UDim2.new(1,0,0,16), BackgroundTransparency=1, Text=text, TextColor3=T("TextDim"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=11, Font=Enum.Font.Gotham, LayoutOrder=self._o, Parent=self._c})
+	TH(l,"TextColor3","TextDim")
+	return {Set=function(_,t) l.Text=t end}
+end
+
+function SMT:Input(cfg)
+	self._o = self._o + 1
+	local c = N("Frame",{Size=UDim2.new(1,0,0,24), BackgroundTransparency=1, LayoutOrder=self._o, Parent=self._c})
+	if cfg.Text then local il=N("TextLabel",{Size=UDim2.new(0.4,0,1,0), BackgroundTransparency=1, Text=cfg.Text, TextColor3=T("Text"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=11, Font=Enum.Font.Gotham, Parent=c}); TH(il,"TextColor3","Text") end
+	local bx = N("TextBox",{Size=cfg.Text and UDim2.new(0.58,0,1,-2) or UDim2.new(1,0,1,-2), Position=cfg.Text and UDim2.new(0.42,0,0,1) or UDim2.new(0,0,0,1), BackgroundColor3=T("Bg3"), Text=cfg.Default or "", PlaceholderText=cfg.Placeholder or "", TextColor3=T("Text"), PlaceholderColor3=T("TextDim"), TextSize=11, Font=Enum.Font.Gotham, ClearTextOnFocus=false, BorderSizePixel=0, Parent=c})
+	N("UICorner",{CornerRadius=UDim.new(0,5), Parent=bx}); N("UIPadding",{PaddingLeft=UDim.new(0,5), PaddingRight=UDim.new(0,5), Parent=bx}); TH(bx,"BackgroundColor3","Bg3"); TH(bx,"TextColor3","Text")
+	bx.Focused:Connect(function() Tw(bx,0.12,{BackgroundColor3=T("Hover")}) end)
+	bx.FocusLost:Connect(function() Tw(bx,0.12,{BackgroundColor3=T("Bg3")}); if cfg.Callback then cfg.Callback(bx.Text) end; if cfg.Flag then Lib.Flags[cfg.Flag].Value=bx.Text end end)
+	if cfg.Flag then Lib.Flags[cfg.Flag]={Value=bx.Text, Type="Input", Set=function(v) bx.Text=v end} end
+	return {GetValue=function() return bx.Text end}
+end
+
+function SMT:Keybind(cfg)
+	self._o = self._o + 1
+	local v = cfg.Default or Enum.KeyCode.Q; local listening = false
+	local c = N("Frame",{Size=UDim2.new(1,0,0,24), BackgroundTransparency=1, LayoutOrder=self._o, Parent=self._c})
+	local kl = N("TextLabel",{Size=UDim2.new(1,-52,1,0), BackgroundTransparency=1, Text=cfg.Text or "", TextColor3=T("Text"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=11, Font=Enum.Font.Gotham, Parent=c}); TH(kl,"TextColor3","Text")
+	local kb = N("TextButton",{Size=UDim2.new(0,44,0,18), Position=UDim2.new(1,-46,0.5,-9), BackgroundColor3=T("Bg3"), AutoButtonColor=false, Text=v.Name, TextColor3=T("TextDim"), TextSize=10, Font=Enum.Font.GothamMedium, BorderSizePixel=0, Parent=c})
+	N("UICorner",{CornerRadius=UDim.new(0,5), Parent=kb}); TH(kb,"BackgroundColor3","Bg3"); TH(kb,"TextColor3","TextDim")
+	kb.MouseButton1Click:Connect(function()
+		if listening then return end; listening=true; kb.Text="..."; Tw(kb,0.12,{BackgroundColor3=T("Accent")})
+		local cn; cn=UIS.InputBegan:Connect(function(inp) if inp.UserInputType==Enum.UserInputType.Keyboard then v=inp.KeyCode; kb.Text=v.Name; Tw(kb,0.12,{BackgroundColor3=T("Bg3")}); listening=false; cn:Disconnect(); if cfg.Callback then cfg.Callback(v) end; if cfg.Flag then Lib.Flags[cfg.Flag].Value=v end end end)
+	end)
+	if cfg.Flag then Lib.Flags[cfg.Flag]={Value=v, Type="Keybind", Set=function(nv) if type(nv)=="string" then nv=Enum.KeyCode[nv] end; v=nv; kb.Text=nv.Name end} end
+	return {SetValue=function(_,nv) if type(nv)=="string" then nv=Enum.KeyCode[nv] end; v=nv; kb.Text=nv.Name end, GetValue=function() return v end}
+end
+
+function SMT:ColorPicker(cfg)
+	self._o = self._o + 1
+	local r,g,b = 255,255,255
+	if cfg.Default then r=math.floor(cfg.Default.R*255); g=math.floor(cfg.Default.G*255); b=math.floor(cfg.Default.B*255) end
+	local v = Color3.fromRGB(r,g,b); local isOpen = false
+	local c = N("Frame",{Size=UDim2.new(1,0,0,0), AutomaticSize=Enum.AutomaticSize.Y, BackgroundTransparency=1, LayoutOrder=self._o, Parent=self._c})
+	local hr = N("Frame",{Size=UDim2.new(1,0,0,24), BackgroundTransparency=1, Parent=c})
+	local cl = N("TextLabel",{Size=UDim2.new(1,-30,1,0), BackgroundTransparency=1, Text=cfg.Text or "", TextColor3=T("Text"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=11, Font=Enum.Font.Gotham, Parent=hr}); TH(cl,"TextColor3","Text")
+	local pv = N("TextButton",{Size=UDim2.new(0,20,0,14), Position=UDim2.new(1,-22,0.5,-7), BackgroundColor3=v, AutoButtonColor=false, Text="", BorderSizePixel=0, Parent=hr})
+	N("UICorner",{CornerRadius=UDim.new(0,3), Parent=pv}); N("UIStroke",{Color=T("Border"), Thickness=1, Parent=pv})
+	local pn = N("Frame",{Size=UDim2.new(1,0,0,0), Position=UDim2.new(0,0,0,26), BackgroundColor3=T("Bg3"), BorderSizePixel=0, ClipsDescendants=true, Parent=c})
+	N("UICorner",{CornerRadius=UDim.new(0,5), Parent=pn}); TH(pn,"BackgroundColor3","Bg3")
+	local function uc() v=Color3.fromRGB(r,g,b); pv.BackgroundColor3=v; if cfg.Callback then cfg.Callback(v) end; if cfg.Flag then Lib.Flags[cfg.Flag].Value=v end end
+	local function ms(ch,yO,gV,sV,col)
+		local tk = N("TextButton",{Size=UDim2.new(1,-44,0,8), Position=UDim2.new(0,14,0,yO+4), BackgroundColor3=T("Bg"), AutoButtonColor=false, Text="", BorderSizePixel=0, Parent=pn})
+		N("UICorner",{CornerRadius=UDim.new(1,0), Parent=tk})
+		local f = N("Frame",{Size=UDim2.new(gV()/255,0,1,0), BackgroundColor3=col, BorderSizePixel=0, Parent=tk}); N("UICorner",{CornerRadius=UDim.new(1,0), Parent=f})
+		N("TextLabel",{Size=UDim2.new(0,12,0,12), Position=UDim2.new(0,0,0,yO+2), BackgroundTransparency=1, Text=ch, TextColor3=col, TextSize=10, Font=Enum.Font.GothamBold, Parent=pn})
+		local vl = N("TextLabel",{Size=UDim2.new(0,24,0,12), Position=UDim2.new(1,-30,0,yO+2), BackgroundTransparency=1, Text=tostring(gV()), TextColor3=T("TextDim"), TextXAlignment=Enum.TextXAlignment.Right, TextSize=9, Font=Enum.Font.Gotham, Parent=pn})
+		tk.InputBegan:Connect(function(inp) if inp.UserInputType==Enum.UserInputType.MouseButton1 then drag=function(i) local rl=math.clamp((i.Position.X-tk.AbsolutePosition.X)/tk.AbsoluteSize.X,0,1); sV(math.floor(rl*255)); f.Size=UDim2.new(rl,0,1,0); vl.Text=tostring(gV()); uc() end; drag(inp) end end)
+	end
+	ms("R",0,function() return r end,function(nv) r=nv end, Color3.fromRGB(255,70,70))
+	ms("G",16,function() return g end,function(nv) g=nv end, Color3.fromRGB(70,255,70))
+	ms("B",32,function() return b end,function(nv) b=nv end, Color3.fromRGB(70,120,255))
+	pv.MouseButton1Click:Connect(function() isOpen=not isOpen; Tw(pn,0.2,{Size=isOpen and UDim2.new(1,0,0,52) or UDim2.new(1,0,0,0)}) end)
+	if cfg.Flag then Lib.Flags[cfg.Flag]={Value=v, Type="ColorPicker", Set=function(nv) if type(nv)=="table" then nv=Color3.fromRGB(nv[1],nv[2],nv[3]) end; r=math.floor(nv.R*255); g=math.floor(nv.G*255); b=math.floor(nv.B*255); v=nv; pv.BackgroundColor3=nv end} end
+	return {GetValue=function() return v end}
+end
+
+local function CreateTab(name, icon)
+	local idx = #tabBtns + 1
+	local btn = N("TextButton",{Size=UDim2.new(1,0,0,28), BackgroundColor3=Color3.new(0,0,0), BackgroundTransparency=1, AutoButtonColor=false, Text="  "..(icon or "").. "  "..name, TextColor3=T("TextDim"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=11, Font=Enum.Font.GothamMedium, BorderSizePixel=0, LayoutOrder=idx, Parent=tabList})
+	N("UICorner",{CornerRadius=UDim.new(0,6), Parent=btn})
+	TH(btn,"TextColor3","TextDim")
+	tabBtns[idx] = btn
+
+	btn.MouseEnter:Connect(function() if activeIdx~=idx then Tw(btn,0.12,{BackgroundTransparency=0.9, TextColor3=T("Text")}) end end)
+	btn.MouseLeave:Connect(function() if activeIdx~=idx then Tw(btn,0.12,{BackgroundTransparency=1, TextColor3=T("TextDim")}) end end)
+
+	local content = N("Frame",{Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Visible=false, Parent=contentArea})
+	tabFrames[idx] = content
+
+	local lc = N("ScrollingFrame",{Size=UDim2.new(0.5,-3,1,0), BackgroundTransparency=1, ScrollBarThickness=2, ScrollBarImageColor3=T("Accent"), BorderSizePixel=0, CanvasSize=UDim2.new(0,0,0,0), AutomaticCanvasSize=Enum.AutomaticSize.Y, Parent=content})
+	N("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder, Padding=UDim.new(0,5), Parent=lc}); N("UIPadding",{PaddingRight=UDim.new(0,3), PaddingBottom=UDim.new(0,6), Parent=lc})
+	local rc = N("ScrollingFrame",{Size=UDim2.new(0.5,-3,1,0), Position=UDim2.new(0.5,3,0,0), BackgroundTransparency=1, ScrollBarThickness=2, ScrollBarImageColor3=T("Accent"), BorderSizePixel=0, CanvasSize=UDim2.new(0,0,0,0), AutomaticCanvasSize=Enum.AutomaticSize.Y, Parent=content})
+	N("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder, Padding=UDim.new(0,5), Parent=rc}); N("UIPadding",{PaddingLeft=UDim.new(0,3), PaddingBottom=UDim.new(0,6), Parent=rc})
+
+	btn.MouseButton1Click:Connect(function()
+		if activeIdx==idx then return end
+		if activeIdx then tabFrames[activeIdx].Visible=false; Tw(tabBtns[activeIdx],0.2,{TextColor3=T("TextDim"), BackgroundTransparency=1}) end
+		activeIdx=idx; content.Visible=true
+		Tw(btn,0.2,{TextColor3=T("Text"), BackgroundTransparency=0.92})
+		task.defer(function() Tw(indicator,0.25,{Position=UDim2.new(0,0,0,btn.AbsolutePosition.Y-tabList.AbsolutePosition.Y+2), Size=UDim2.new(0,3,0,24)}) end)
+	end)
+
+	if idx==1 then
+		activeIdx=1; content.Visible=true; btn.TextColor3=T("Text"); btn.BackgroundTransparency=0.92
+		task.defer(function() indicator.Position=UDim2.new(0,0,0,btn.AbsolutePosition.Y-tabList.AbsolutePosition.Y+2) end)
+	end
+
+	local tab = {_l=lc, _r=rc, _lo=0, _ro=0}
+	function tab:Section(title, side)
+		local col = side=="Right" and self._r or self._l
+		local oK = side=="Right" and "_ro" or "_lo"; self[oK]=self[oK]+1
+		local s = N("Frame",{Size=UDim2.new(1,0,0,0), AutomaticSize=Enum.AutomaticSize.Y, BackgroundColor3=T("Bg2"), BorderSizePixel=0, LayoutOrder=self[oK], Parent=col})
+		N("UICorner",{CornerRadius=UDim.new(0,6), Parent=s}); TH(s,"BackgroundColor3","Bg2")
+		N("UIPadding",{PaddingTop=UDim.new(0,5), PaddingBottom=UDim.new(0,6), PaddingLeft=UDim.new(0,7), PaddingRight=UDim.new(0,7), Parent=s})
+		local st = N("TextLabel",{Size=UDim2.new(1,0,0,18), BackgroundTransparency=1, Text=title, TextColor3=T("Accent"), TextXAlignment=Enum.TextXAlignment.Left, TextSize=12, Font=Enum.Font.GothamBold, LayoutOrder=0, Parent=s})
+		TH(st,"TextColor3","Accent")
+		N("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder, Padding=UDim.new(0,3), Parent=s})
+		return setmetatable({_c=s, _o=0}, SMT)
+	end
+	return tab
+end
+
+local function SaveConfig(name)
+	pcall(function()
+		local d={}; for k,f in pairs(Lib.Flags) do if f.Type=="Toggle" or f.Type=="Slider" or f.Type=="Dropdown" or f.Type=="Input" then d[k]=f.Value elseif f.Type=="Keybind" then d[k]=f.Value.Name elseif f.Type=="ColorPicker" then d[k]={math.floor(f.Value.R*255),math.floor(f.Value.G*255),math.floor(f.Value.B*255)} end end
+		if not isfolder("Prysm") then makefolder("Prysm") end; if not isfolder("Prysm/configs") then makefolder("Prysm/configs") end
+		writefile("Prysm/configs/"..name..".json", Http:JSONEncode(d))
+	end)
+end
+local function LoadConfig(name)
+	pcall(function() local p="Prysm/configs/"..name..".json"; if not isfile(p) then return end; local d=Http:JSONDecode(readfile(p)); for k,v in pairs(d) do local f=Lib.Flags[k]; if f and f.Set then f.Set(v) end end end)
+end
+
+warn("Prysm: loading backends...")
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Exunys/Roblox-Functions-Library/main/Library.lua"))()
+local ESP = loadstring(game:HttpGet("https://raw.githubusercontent.com/Exunys/Exunys-ESP/main/src/ESP.lua"))()
+local Aimbot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Exunys/Aimbot-V3/main/src/Aimbot.lua"))()
+getgenv().NF_ESP=ESP; getgenv().NF_Aimbot=Aimbot
+
+local ED=ESP.DeveloperSettings; local ES=ESP.Settings; local EP=ESP.Properties
+local XH=EP.Crosshair; local CD=XH.CenterDot
+local AD=Aimbot.DeveloperSettings; local AS=Aimbot.Settings; local AF=Aimbot.FOVSettings; local AC=Aimbot.ClosestPlayerTracer; local TB=Aimbot.Triggerbot
+ES.LoadConfigOnLaunch=false; XH.Enabled=false; AS.Enabled=false
+
+local SS = {Fullbright=false, NeonGlow=false, RainbowChams=false, AmbientOvr=false, AmbientCol=Color3.fromRGB(100,60,200), OrgAmb=Lighting.Ambient, OrgBri=Lighting.Brightness}
+local MS = {Fly=false, FlySpd=50, NoClip=false}
+local Fonts={"UI","System","Plex","Monospace"}; local TrP={"Bottom","Center","Mouse"}; local HBP={"Top","Bottom","Left","Right"}; local BxT={"Square","Quad","Corner"}
+
+local function AddBools(sec,obj,exc)
+	local ks={}; for k in next,obj do ks[#ks+1]=k end; table.sort(ks)
+	for _,k in ipairs(ks) do local v=obj[k]; if typeof(v)~="boolean" or (exc and table.find(exc,k)) then continue end
+		sec:Toggle({Text=k:gsub("(%l)(%u)","%1 %2"), Default=v, Callback=function(nv) obj[k]=nv end}) end
+end
+
+local t1=CreateTab("General","\xF0\x9F\x8E\xAF")
+local t2=CreateTab("Aimbot","\xF0\x9F\x94\xAB")
+local t3=CreateTab("ESP","\xF0\x9F\x91\x81")
+local t4=CreateTab("Crosshair","\xE2\x9E\x95")
+local t5=CreateTab("Shaders","\xF0\x9F\x8C\x88")
+local t6=CreateTab("Misc","\xE2\x9A\xA1")
+local t7=CreateTab("Config","\xE2\x9A\x99")
+
+local g1=t1:Section("Aimbot","Left"); g1:Toggle({Text="Enabled",Default=false,Callback=function(v) AS.Enabled=v end}); AddBools(g1,AS,{"Enabled","Toggle","OffsetToMoveDirection"})
+local g2=t1:Section("ESP","Right"); g2:Toggle({Text="Enabled",Default=false,Callback=function(v) ES.Enabled=v end}); AddBools(g2,ES,{"LoadConfigOnLaunch","PartsOnly","Enabled"})
+local g3=t1:Section("Aim Dev","Left"); AddBools(g3,AD,{}); g3:Dropdown({Text="Update",Values={"RenderStepped","Stepped","Heartbeat"},Default="RenderStepped",Callback=function(v) if v then AD.UpdateMode=v end end}); g3:Button({Text="Refresh Aimbot",Callback=function() Aimbot:Restart() end})
+local g4=t1:Section("ESP Dev","Right"); AddBools(g4,ED,{}); g4:Dropdown({Text="Update",Values={"RenderStepped","Stepped","Heartbeat"},Default="RenderStepped",Callback=function(v) if v then ED.UpdateMode=v end end}); g4:Slider({Text="Rainbow Spd",Default=10,Min=5,Max=30,Callback=function(v) ED.RainbowSpeed=v/10 end}); g4:Button({Text="Refresh ESP",Callback=function() ESP:Restart() end})
+
+local a1=t2:Section("Properties","Left"); a1:Toggle({Text="Toggle",Default=false,Callback=function(v) AS.Toggle=v end}); a1:Toggle({Text="Offset Move Dir",Default=false,Callback=function(v) AS.OffsetToMoveDirection=v end})
+a1:Slider({Text="Offset Inc",Default=5,Min=1,Max=30,Callback=function(v) AS.OffsetIncrement=v end}); a1:Slider({Text="Sensitivity",Default=0,Min=0,Max=100,Callback=function(v) AS.Sensitivity=v/100 end})
+a1:Dropdown({Text="Lock Mode",Values={"CFrame","mousemoverel","mousemoveabs"},Default="CFrame",Callback=function(v) if v then AS.LockMode=v=="CFrame" and 1 or v=="mousemoverel" and 2 or 3 end end})
+a1:Dropdown({Text="Lock Part",Values={"Head","HumanoidRootPart","Torso"},Default="Head",Callback=function(v) if v then AS.LockPart=v end end})
+a1:Keybind({Text="Trigger Key",Default=Enum.KeyCode.Q,Callback=function(v) AS.TriggerKey=v end})
+
+local a2=t2:Section("FOV","Right"); AddBools(a2,AF,{}); a2:Slider({Text="Radius",Default=100,Min=0,Max=720,Callback=function(v) AF.Radius=v end}); a2:Slider({Text="Sides",Default=30,Min=3,Max=60,Callback=function(v) AF.NumSides=v end})
+local a3=t2:Section("Tracer","Right"); AddBools(a3,AC,{}); a3:Dropdown({Text="Position",Values=TrP,Default="Bottom",Callback=function(v) if v then AC.Position=table.find(TrP,v) end end})
+local a4=t2:Section("Triggerbot","Right"); AddBools(a4,TB,{}); a4:Slider({Text="Delay (ms)",Default=5,Min=0,Max=200,Callback=function(v) TB.Delay=v/100 end})
+
+local e1=t3:Section("ESP Props","Left"); AddBools(e1,EP.ESP,{}); e1:Dropdown({Text="Font",Values=Fonts,Default="UI",Callback=function(v) if v then EP.ESP.Font=Drawing.Fonts[v] end end}); e1:Slider({Text="Size",Default=13,Min=1,Max=20,Callback=function(v) EP.ESP.Size=v end})
+local e2=t3:Section("Tracer","Right"); AddBools(e2,EP.Tracer,{}); e2:Dropdown({Text="Position",Values=TrP,Default="Bottom",Callback=function(v) if v then EP.Tracer.Position=table.find(TrP,v) end end})
+local e3=t3:Section("Box","Left"); AddBools(e3,EP.Box,{}); e3:Dropdown({Text="Type",Values=BxT,Default="Square",Callback=function(v) if v then EP.Box.Type=v=="Square" and 1 or v=="Quad" and 2 or 3 end end})
+local e4=t3:Section("Health Bar","Right"); AddBools(e4,EP.HealthBar,{}); e4:Dropdown({Text="Position",Values=HBP,Default="Left",Callback=function(v) if v then EP.HealthBar.Position=table.find(HBP,v) end end})
+local e5=t3:Section("Highlight","Right"); AddBools(e5,EP.Highlight,{}); e5:Dropdown({Text="Depth",Values={"AlwaysOnTop","Occluded"},Default="AlwaysOnTop",Callback=function(v) if v then EP.Highlight.DepthMode=v=="AlwaysOnTop" and Enum.HighlightDepthMode.AlwaysOnTop or Enum.HighlightDepthMode.Occluded end end})
+
+local x1=t4:Section("Crosshair","Left"); x1:Toggle({Text="Enabled",Default=false,Callback=function(v) XH.Enabled=v end}); AddBools(x1,XH,{"Enabled"})
+x1:Dropdown({Text="Position",Values={"Mouse","Center"},Default="Mouse",Callback=function(v) if v then XH.Position=v=="Mouse" and 1 or 2 end end})
+x1:Slider({Text="Size",Default=8,Min=1,Max=24,Callback=function(v) XH.Size=v end}); x1:Slider({Text="Gap",Default=4,Min=0,Max=24,Callback=function(v) XH.GapSize=v end})
+x1:Slider({Text="Rotation",Default=0,Min=-180,Max=180,Callback=function(v) XH.Rotation=v end}); x1:Slider({Text="Thickness",Default=1,Min=1,Max=5,Callback=function(v) XH.Thickness=v end})
+local x2=t4:Section("Center Dot","Right"); x2:Toggle({Text="Enabled",Default=false,Callback=function(v) CD.Enabled=v end}); AddBools(x2,CD,{"Enabled"})
+x2:Slider({Text="Radius",Default=3,Min=2,Max=8,Callback=function(v) CD.Radius=v end})
+
+local s1=t5:Section("Visual FX","Left")
+s1:Toggle({Text="Fullbright",Default=false,Callback=function(v) if v then Lighting.Brightness=2; Lighting.Ambient=Color3.new(1,1,1); Lighting.OutdoorAmbient=Color3.new(1,1,1) else Lighting.Brightness=SS.OrgBri; Lighting.Ambient=SS.OrgAmb; Lighting.OutdoorAmbient=SS.OrgAmb end end})
+s1:Toggle({Text="Night Mode",Default=false,Callback=function(v) if v then Lighting.ClockTime=0; Lighting.Brightness=0.1; Lighting.Ambient=Color3.fromRGB(10,10,20) else Lighting.ClockTime=14; Lighting.Brightness=SS.OrgBri; Lighting.Ambient=SS.OrgAmb end end})
+s1:Slider({Text="Time",Default=14,Min=0,Max=24,Callback=function(v) Lighting.ClockTime=v end})
+s1:Slider({Text="Brightness",Default=10,Min=0,Max=20,Callback=function(v) Lighting.Brightness=v/10 end})
+
+local s2=t5:Section("Lighting","Right")
+s2:Toggle({Text="Ambient Override",Default=false,Callback=function(v) SS.AmbientOvr=v; if v then Lighting.Ambient=SS.AmbientCol; Lighting.OutdoorAmbient=SS.AmbientCol else Lighting.Ambient=SS.OrgAmb; Lighting.OutdoorAmbient=SS.OrgAmb end end})
+s2:ColorPicker({Text="Ambient Color",Default=SS.AmbientCol,Callback=function(v) SS.AmbientCol=v; if SS.AmbientOvr then Lighting.Ambient=v; Lighting.OutdoorAmbient=v end end})
+s2:Toggle({Text="Remove Fog",Default=false,Callback=function(v) Lighting.FogEnd=v and 1e6 or 1e5; Lighting.FogStart=v and 1e6 or 0 end})
+s2:Dropdown({Text="Blur",Values={"None","Soft","Heavy","Cinematic"},Default="None",Callback=function(v) if not v then return end; local bl=Lighting:FindFirstChildOfClass("BlurEffect"); if v=="None" then if bl then bl.Enabled=false end else if not bl then bl=Instance.new("BlurEffect"); bl.Parent=Lighting end; bl.Enabled=true; bl.Size=v=="Soft" and 8 or v=="Heavy" and 24 or 16 end end})
+
+local s3=t5:Section("Chams","Left")
+s3:Toggle({Text="Neon Glow",Default=false,Callback=function(v) SS.NeonGlow=v; for _,pl in ipairs(Players:GetPlayers()) do if pl~=LP and pl.Character then local rr=pl.Character:FindFirstChild("HumanoidRootPart"); if rr then local ex=rr:FindFirstChild("PR_Glow"); if v then if not ex then local sb=Instance.new("SelectionBox"); sb.Name="PR_Glow"; sb.Adornee=pl.Character; sb.Color3=Color3.fromRGB(255,80,200); sb.LineThickness=0.08; sb.SurfaceTransparency=0.8; sb.SurfaceColor3=Color3.fromRGB(255,80,200); sb.Parent=rr end else if ex then ex:Destroy() end end end end end end})
+s3:Toggle({Text="Rainbow Chams",Default=false,Callback=function(v) SS.RainbowChams=v; if v then task.spawn(function() local h=0; while SS.RainbowChams do h=(h+0.005)%1; local col=Color3.fromHSV(h,1,1); for _,pl in ipairs(Players:GetPlayers()) do if pl~=LP and pl.Character then local rr=pl.Character:FindFirstChild("HumanoidRootPart"); if rr then local sb=rr:FindFirstChild("PR_Rainbow"); if not sb then sb=Instance.new("SelectionBox"); sb.Name="PR_Rainbow"; sb.Adornee=pl.Character; sb.LineThickness=0.08; sb.SurfaceTransparency=0.85; sb.Parent=rr end; sb.Color3=col; sb.SurfaceColor3=col end end end; task.wait(0.03) end; for _,pl in ipairs(Players:GetPlayers()) do if pl.Character then local rr=pl.Character:FindFirstChild("HumanoidRootPart"); if rr then local sb=rr:FindFirstChild("PR_Rainbow"); if sb then sb:Destroy() end end end end end) end end})
+
+local m1=t6:Section("Movement","Left")
+m1:Toggle({Text="Fly",Default=false,Callback=function(v) MS.Fly=v; local ch=LP.Character; if not ch then return end; local hrp=ch:FindFirstChild("HumanoidRootPart"); local hum=ch:FindFirstChildOfClass("Humanoid"); if not hrp or not hum then return end
+	if v then hum.PlatformStand=true; local bg=Instance.new("BodyGyro"); bg.Name="PR_FG"; bg.MaxTorque=Vector3.new(1e6,1e6,1e6); bg.P=1e4; bg.Parent=hrp; local bv=Instance.new("BodyVelocity"); bv.Name="PR_FV"; bv.MaxForce=Vector3.new(1e6,1e6,1e6); bv.Velocity=Vector3.zero; bv.Parent=hrp
+		task.spawn(function() local cam=workspace.CurrentCamera; while MS.Fly do local d=Vector3.zero; if UIS:IsKeyDown(Enum.KeyCode.W) then d=d+cam.CFrame.LookVector end; if UIS:IsKeyDown(Enum.KeyCode.S) then d=d-cam.CFrame.LookVector end; if UIS:IsKeyDown(Enum.KeyCode.A) then d=d-cam.CFrame.RightVector end; if UIS:IsKeyDown(Enum.KeyCode.D) then d=d+cam.CFrame.RightVector end; if UIS:IsKeyDown(Enum.KeyCode.Space) then d=d+Vector3.yAxis end; if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then d=d-Vector3.yAxis end; bv.Velocity=d.Magnitude>0 and d.Unit*MS.FlySpd or Vector3.zero; bg.CFrame=cam.CFrame; task.wait() end end)
+	else hum.PlatformStand=false; local bg=hrp:FindFirstChild("PR_FG"); if bg then bg:Destroy() end; local bv=hrp:FindFirstChild("PR_FV"); if bv then bv:Destroy() end end end})
+m1:Slider({Text="Fly Speed",Default=50,Min=10,Max=300,Callback=function(v) MS.FlySpd=v end})
+m1:Toggle({Text="NoClip",Default=false,Callback=function(v) MS.NoClip=v; if v then RunService.Stepped:Connect(function() if not MS.NoClip then return end; local ch=LP.Character; if not ch then return end; for _,p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide=false end end end) end end})
+m1:Slider({Text="Walk Speed",Default=16,Min=1,Max=200,Callback=function(v) local ch=LP.Character; local h=ch and ch:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=v end end})
+m1:Slider({Text="Jump Power",Default=50,Min=1,Max=300,Callback=function(v) local ch=LP.Character; local h=ch and ch:FindFirstChildOfClass("Humanoid"); if h then h.JumpPower=v end end})
+m1:Button({Text="Rejoin",Callback=function() game:GetService("TeleportService"):Teleport(game.PlaceId,LP) end})
+
+local m2=t6:Section("Server Info","Right")
+local lt=m2:Label("Date: ..."); local lp=m2:Label("Players: ..."); local lf=m2:Label("FPS: ...")
+task.delay(2,function() task.spawn(function() while task.wait(1) do pcall(function() lt:Set("Date: "..os.date("%c")) end); pcall(function() lp:Set("Players: "..tostring(#Players:GetPlayers())) end); pcall(function() local dt=RunService.RenderStepped:Wait(); lf:Set("FPS: "..math.floor(1/dt)) end) end end) end)
+
+local c1=t7:Section("Theme","Left"); c1:Dropdown({Text="Theme",Values={"Midnight","Crimson","Neon","Frost","Rose"},Default="Midnight",Callback=function(v) if v then SetTheme(v) end end})
+c1:Label("Toggle GUI: RightShift")
+c1:Input({Text="Config",Placeholder="default",Flag="CfgName"})
+c1:Button({Text="Save",Callback=function() local n=Lib.Flags.CfgName and Lib.Flags.CfgName.Value or "default"; if n=="" then n="default" end; SaveConfig(n) end})
+c1:Button({Text="Load",Callback=function() local n=Lib.Flags.CfgName and Lib.Flags.CfgName.Value or "default"; if n=="" then n="default" end; LoadConfig(n) end})
+c1:Button({Text="Unload",Callback=function() getgenv().PrysmLoaded=nil; pcall(function() ESP:Exit() end); pcall(function() Aimbot:Exit() end); gui:Destroy() end})
+
+local c2=t7:Section("Info","Right"); c2:Label("Prysm v1.0"); c2:Label("Custom Framework"); pcall(function() c2:Label("Engine: "..identifyexecutor()) end)
+
+local vis = true
+UIS.InputBegan:Connect(function(i,g) if g then return end; if i.KeyCode==Enum.KeyCode.RightShift then vis=not vis; main.Visible=vis end end)
+
+local eOk = pcall(function() ESP:Load() end)
+local aOk = pcall(function() Aimbot:Load() end)
+getgenv().PrysmLoaded = true; getgenv().PrysmLoading = nil
+warn("Prysm: loaded - ESP:"..tostring(eOk).." Aim:"..tostring(aOk))
